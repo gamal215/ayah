@@ -1,0 +1,774 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1220'/%3E%3Ctext x='32' y='45' font-size='34' text-anchor='middle' fill='%23e8c37a' font-family='serif'%3E%D8%A2%3C/text%3E%3C/svg%3E">
+<title>آية — فيديو قرآني رأسي من المتصفح</title>
+
+<!--
+  آية — أداة مجانية تعمل بالكامل في المتصفح (Canvas + MediaRecorder)، بدون سيرفر وبدون تسجيل.
+
+  مصدر النص القرآني:
+    مشروع تنزيل (Tanzil Project) — نص عثماني، الإصدار 1.1 (فبراير 2021)
+    https://tanzil.net/download/
+    الملف كما نُزّل حرفيًا: quran-uthmani (نوع النص: Uthmani، صيغة txt-2)
+    SHA-256: bf4f57b968d03f4131c070b1e285da9be0e0a108a21c910e872801ca273312c8
+    عدد الآيات: 6236 — لا يوجد أي نص مولَّد أو مكتوب يدويًا. الترخيص: نسخ وتوزيع الملف
+    حرفيًا مسموح، وتغيير النص ممنوع، مع ذكر المصدر ورابط tanzil.net.
+    الإسناد بيظهر في وصف الفيديو اللي بيتحمّل وفي اسم الملف وفي صفحة about.html — مش على الكادر.
+
+  مصدر التلاوة:
+    تسجيلات قراء حقيقيين من EveryAyah (https://everyayah.com) — اسم القارئ مكتوب على الفيديو.
+    لا يوجد أي صوت مصطنع. وخيار «بدون صوت» موجود لمن لا يريد تلاوة.
+
+  الخلفيات: صور CC0 (WordPress Photo Directory و Wikimedia Commons) — القائمة في README.md.
+-->
+<style>
+  :root{
+    --bg:#080d16; --panel:#101a2b; --panel2:#16233a; --line:#22334f;
+    --gold:#e8c37a; --gold2:#f6e2b8; --text:#eaf0f8; --muted:#93a3bb;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:radial-gradient(1200px 600px at 50% -10%,#152340 0%,var(--bg) 60%);
+    color:var(--text);
+    font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",system-ui,sans-serif;
+    -webkit-text-size-adjust:100%;
+    padding:14px 14px 34px;
+  }
+  @font-face{
+    font-family:'AmiriQuran';
+    src:url('amiri-quran-arabic.woff2') format('woff2');
+    font-display:swap;
+    unicode-range:U+0600-06FF,U+0750-077F,U+0870-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC;
+  }
+  @font-face{
+    font-family:'AmiriQuran';
+    src:url('amiri-quran-latin.woff2') format('woff2');
+    font-display:swap;
+    unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+  }
+  main{max-width:520px;margin:0 auto}
+  header{text-align:center;margin-bottom:14px}
+  header h1{
+    font-family:'AmiriQuran',serif;font-size:44px;line-height:1.1;margin:0 0 6px;
+    color:var(--gold2);letter-spacing:.5px;
+  }
+  header h1 span{display:block;font-family:inherit;font-size:13px;color:var(--muted);letter-spacing:2px;margin-top:4px}
+  header p{margin:6px 0 0;font-size:14px;line-height:1.6;color:var(--muted)}
+  .stage{
+    position:relative;border-radius:18px;overflow:hidden;background:#000;
+    border:1px solid var(--line);box-shadow:0 18px 40px -20px #000;
+    width:fit-content;margin:0 auto;
+  }
+  canvas#c{display:block;width:auto;height:min(52vh,420px);max-width:100%}
+  .badge{
+    position:absolute;top:10px;inset-inline-start:10px;background:rgba(8,13,22,.72);
+    border:1px solid var(--line);color:var(--gold);font-size:12px;
+    padding:4px 10px;border-radius:999px;backdrop-filter:blur(6px)
+  }
+  .panel{
+    background:linear-gradient(180deg,var(--panel) 0%,var(--panel2) 100%);
+    border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:14px
+  }
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+  select{
+    width:100%;appearance:none;background:#0c1526;color:var(--text);
+    border:1px solid var(--line);border-radius:11px;padding:11px 12px;font-size:15px;
+    font-family:inherit;
+  }
+  select:focus{outline:2px solid rgba(232,195,122,.5);outline-offset:1px}
+  .wide{grid-column:1 / -1}
+  button{
+    width:100%;margin-top:12px;border:0;border-radius:13px;padding:15px;
+    font-size:17px;font-family:inherit;font-weight:700;cursor:pointer;
+    background:linear-gradient(180deg,#f0cf8b,#d9ab55);color:#20180a;
+    box-shadow:0 10px 24px -14px #e8c37a;
+  }
+  button:disabled{opacity:.55;cursor:default}
+  button.ghost{background:transparent;color:var(--gold);border:1px solid var(--line);box-shadow:none;font-weight:600}
+  #status{font-size:13.5px;color:var(--muted);margin-top:10px;min-height:20px;line-height:1.5}
+  #status.err{color:#ff9d9d}
+  progress{width:100%;height:7px;margin-top:8px;appearance:none;border-radius:99px;overflow:hidden;background:#0c1526;border:1px solid var(--line)}
+  progress::-webkit-progress-bar{background:#0c1526}
+  progress::-webkit-progress-value{background:linear-gradient(90deg,#d9ab55,#f6e2b8)}
+  progress::-moz-progress-bar{background:#d9ab55}
+  #result{margin-top:14px}
+  #result video{width:100%;border-radius:14px;border:1px solid var(--line);background:#000;display:block}
+  .dlrow{display:flex;gap:10px;align-items:stretch;margin-top:10px}
+  .dlrow a{
+    flex:1;text-align:center;text-decoration:none;background:#16233a;color:var(--gold2);
+    border:1px solid var(--line);border-radius:12px;padding:13px;font-size:15px;font-weight:700
+  }
+  .dlrow button{margin:0;flex:0 0 42%;font-size:14px;padding:13px;background:linear-gradient(180deg,#f0cf8b,#d9ab55)}
+  pre#desc{
+    white-space:pre-wrap;word-break:break-word;background:#0c1526;border:1px solid var(--line);
+    border-radius:12px;padding:11px;font-family:inherit;font-size:13px;line-height:1.7;margin:10px 0 0;color:#cdd8e8
+  }
+  footer{margin-top:18px;font-size:12.5px;line-height:1.75;color:var(--muted)}
+  footer a{color:var(--gold)}
+  footer .meta{margin-top:8px;font-size:11.5px;color:#6f8098}
+  .hint{font-size:12px;color:#6f8098;margin-top:6px;line-height:1.5}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>آية<span>فيديو قرآني رأسي</span></h1>
+    <p>اختار السورة والآية والخلفية والقارئ، وهيطلع لك فيديو رأسي 1080×1920 جاهز للنشر. كله في المتصفح، بدون تسجيل ولا سيرفر.</p>
+  </header>
+
+  <div class="stage">
+    <canvas id="c" width="1080" height="1920"></canvas>
+    <div class="badge" id="badge">معاينة</div>
+  </div>
+
+  <section class="panel">
+    <div class="grid">
+      <div>
+        <label for="surah">السورة</label>
+        <select id="surah"></select>
+      </div>
+      <div>
+        <label for="ayah">الآية</label>
+        <select id="ayah"></select>
+      </div>
+      <div>
+        <label for="reciter">القارئ</label>
+        <select id="reciter"></select>
+      </div>
+      <div>
+        <label for="bg">الخلفية</label>
+        <select id="bg"></select>
+      </div>
+      <div>
+        <label for="dur">المدة</label>
+        <select id="dur">
+          <option value="0" selected>تلقائي (طول التلاوة)</option>
+          <option value="15">15 ثانية</option>
+          <option value="30">30 ثانية</option>
+          <option value="45">45 ثانية</option>
+          <option value="60">60 ثانية</option>
+        </select>
+      </div>
+      <div>
+        <label for="quality">الجودة</label>
+        <select id="quality">
+          <option value="hd" selected>1080×1920</option>
+          <option value="sd">720×1280 (أسرع)</option>
+        </select>
+      </div>
+    </div>
+    <button id="record">سجّل الفيديو</button>
+    <div id="status">جاهز.</div>
+    <progress id="prog" value="0" max="1"></progress>
+    <p class="hint">التسجيل بيحصل في الوقت الحقيقي: فيديو 30 ثانية بياخد 30 ثانية. سيب الشاشة مفتوحة لحد ما يخلص.</p>
+    <p class="hint">لو التلاوة أطول من المدة المختارة، الفيديو بيطول تلقائيًا — عشان ما نقطعش التلاوة.</p>
+  </section>
+
+  <section id="result" hidden>
+    <video id="out" controls playsinline preload="metadata"></video>
+    <div class="dlrow">
+      <a id="dl" download="ayah.mp4">تنزيل الفيديو</a>
+      <button id="copy" class="ghost" type="button">انسخ الوصف</button>
+    </div>
+    <pre id="desc" hidden></pre>
+    <p class="hint" id="fmtnote"></p>
+  </section>
+
+  <footer>
+    <p>النص القرآني من <a href="https://tanzil.net/download/" target="_blank" rel="noopener">مشروع تنزيل</a> — نسخة عثمانية 1.1، مستخدمة كما نُزّلت حرفيًا بدون أي تعديل. الإسناد بيظهر في وصف الفيديو واسم الملف.</p>
+    <p>التلاوات تسجيلات حقيقية لقراء معروفين من <a href="https://everyayah.com/" target="_blank" rel="noopener">EveryAyah</a>، واسم القارئ بيظهر على الفيديو.</p>
+    <p><a href="about.html">عن الأداة والمصادر</a></p>
+    <p class="meta" id="meta">النص: 6236 آية · بدون سيرفر · بدون تسجيل · بدون أي مفتاح مدفوع</p>
+  </footer>
+</main>
+
+<script>
+'use strict';
+/*
+  آية — كل الحساب والرسم والتسجيل جوه المتصفح.
+  النص القرآني بيتحمّل من quran-text.json اللي جواه نفس ملف تنزيل حرفيًا (الـ SHA-256 في تعليق فوق).
+  التلاوة بتتحمّل من everyayah.com (مسموح للـ CORS) وبتتسجل عن طريق Web Audio.
+  مفيش أي نص أو صوت بيتولّد آليًا.
+*/
+
+const QURAN_URL = 'quran-text.json';
+const EVERYAYAH = 'https://everyayah.com/data/';
+
+// الخلفيات: كلها CC0 (بدون شرط إسناد) — التفاصيل في README.md و about.html
+const BGS = [
+  { id:'star',    name:'ليل ونجوم',       file:'background-1.jpg'  },
+  { id:'sea',     name:'غروب على البحر',  file:'background-2.jpg'  },
+  { id:'dune',    name:'كثبان رملية',     file:'background-3.jpg'  },
+  { id:'forest',  name:'غابة في الضباب',  file:'background-4.jpg'  },
+  { id:'lake',    name:'بحيرة وثلوج',     file:'background-5.jpg'  },
+  { id:'dusk',    name:'محيط عند الغروب', file:'background-6.jpg'  },
+  { id:'clouds',  name:'سحاب',            file:'background-7.jpg'  },
+  { id:'mosque',  name:'مسجد ومئذنة',     file:'background-8.jpg'  },
+  { id:'palm',    name:'نخل عند المغرب',  file:'background-9.jpg'  },
+  { id:'peak',    name:'قمم جبال',        file:'background-10.jpg' },
+  { id:'rain',    name:'مطر على زجاج',    file:'background-11.jpg' },
+  { id:'wave',    name:'موج البحر',       file:'background-12.jpg' },
+  { id:'window',  name:'نور من شباك',     file:'background-13.jpg' }
+];
+
+// مجلدات القراء على everyayah.com — كلها قراء حقيقيون، وتسجيلاتهم منشورة هناك.
+// old: تسجيل قديم (راديو/اسطوانات) — بيتعرض في أول القايمة.
+const RECITERS = [
+  { id:'ismail',    name:'مصطفى إسماعيل (تسجيل قديم)',        dir:'Mustafa_Ismail_48kbps', old:true },
+  { id:'basit_muj', name:'عبد الباسط عبد الصمد (مجوّد قديم)',  dir:'Abdul_Basit_Mujawwad_128kbps', old:true },
+  { id:'minsh_muj', name:'محمد صديق المنشاوي (مجوّد قديم)',    dir:'Minshawy_Mujawwad_192kbps', old:true },
+  { id:'husary_muj',name:'محمود خليل الحصري (مجوّد قديم)',     dir:'Husary_Mujawwad_64kbps', old:true },
+  { id:'banna',     name:'محمود علي البنّا (تسجيل قديم)',      dir:'mahmoud_ali_al_banna_32kbps', old:true },
+  { id:'tablawy',   name:'محمد محمود الطبلاوي',               dir:'Mohammad_al_Tablaway_128kbps', old:true },
+  { id:'basit',     name:'عبد الباسط عبد الصمد (مرتل)',       dir:'Abdul_Basit_Murattal_192kbps' },
+  { id:'minshawy',  name:'محمد صديق المنشاوي (مرتل)',         dir:'Minshawy_Murattal_128kbps' },
+  { id:'husary',    name:'محمود خليل الحصري (مرتل)',          dir:'Husary_128kbps' },
+  { id:'alafasy',   name:'مشاري راشد العفاسي',                dir:'Alafasy_128kbps' },
+  { id:'muaiqly',   name:'ماهر المعيقلي',                     dir:'MaherAlMuaiqly128kbps' },
+  { id:'shaatree',  name:'أبو بكر الشاطري',                   dir:'Abu_Bakr_Ash-Shaatree_128kbps' },
+  { id:'sudais',    name:'عبد الرحمن السديس',                 dir:'Abdurrahmaan_As-Sudais_192kbps' },
+  { id:'shuraym',   name:'سعود الشريم',                       dir:'Saood_ash-Shuraym_128kbps' },
+  { id:'ayyoub',    name:'محمد أيوب',                         dir:'Muhammad_Ayyoub_128kbps' },
+  { id:'hudhaify',  name:'علي الحذيفي',                       dir:'Hudhaify_128kbps' },
+  { id:'yasser',    name:'ياسر الدوسري',                      dir:'Yasser_Ad-Dussary_128kbps' },
+  { id:'qatami',    name:'ناصر القطامي',                      dir:'Nasser_Alqatami_128kbps' },
+  { id:'none',      name:'بدون صوت (صامت)',                   dir:null }
+];
+
+// أسماء السور بالإنجليزي (من Tanzil Quran Metadata) — بتستخدم في اسم ملف الفيديو
+const SURAH_EN = ["Al-Faatiha","Al-Baqara","Aal-i-Imraan","An-Nisaa","Al-Maaida","Al-An'aam","Al-A'raaf","Al-Anfaal","At-Tawba","Yunus","Hud","Yusuf","Ar-Ra'd","Ibrahim","Al-Hijr","An-Nahl","Al-Israa","Al-Kahf","Maryam","Taa-Haa","Al-Anbiyaa","Al-Hajj","Al-Muminoon","An-Noor","Al-Furqaan","Ash-Shu'araa","An-Naml","Al-Qasas","Al-Ankaboot","Ar-Room","Luqman","As-Sajda","Al-Ahzaab","Saba","Faatir","Yaseen","As-Saaffaat","Saad","Az-Zumar","Al-Ghaafir","Fussilat","Ash-Shura","Az-Zukhruf","Ad-Dukhaan","Al-Jaathiya","Al-Ahqaf","Muhammad","Al-Fath","Al-Hujuraat","Qaaf","Adh-Dhaariyat","At-Tur","An-Najm","Al-Qamar","Ar-Rahmaan","Al-Waaqia","Al-Hadid","Al-Mujaadila","Al-Hashr","Al-Mumtahana","As-Saff","Al-Jumu'a","Al-Munaafiqoon","At-Taghaabun","At-Talaaq","At-Tahrim","Al-Mulk","Al-Qalam","Al-Haaqqa","Al-Ma'aarij","Nooh","Al-Jinn","Al-Muzzammil","Al-Muddaththir","Al-Qiyaama","Al-Insaan","Al-Mursalaat","An-Naba","An-Naazi'aat","Abasa","At-Takwir","Al-Infitaar","Al-Mutaffifin","Al-Inshiqaaq","Al-Burooj","At-Taariq","Al-A'laa","Al-Ghaashiya","Al-Fajr","Al-Balad","Ash-Shams","Al-Lail","Ad-Dhuhaa","Ash-Sharh","At-Tin","Al-Alaq","Al-Qadr","Al-Bayyina","Az-Zalzala","Al-Aadiyaat","Al-Qaari'a","At-Takaathur","Al-Asr","Al-Humaza","Al-Fil","Quraish","Al-Maa'un","Al-Kawthar","Al-Kaafiroon","An-Nasr","Al-Masad","Al-Ikhlaas","Al-Falaq","An-Naas"];
+
+const PRESETS = { hd:{ w:1080, h:1920 }, sd:{ w:720, h:1280 } };
+
+const $ = (id)=>document.getElementById(id);
+const canvas = $('c');
+const ctx = canvas.getContext('2d');
+const statusEl = $('status');
+const progEl = $('prog');
+const badgeEl = $('badge');
+
+let QURAN = null;
+let imgCache = new Map();
+let recording = false;
+let currentBgLayer = null;
+let currentTextLayer = null;
+
+/* ---------- helpers ---------- */
+function setStatus(txt, isErr){
+  statusEl.textContent = txt;
+  statusEl.className = isErr ? 'err' : '';
+}
+function pad3(n){ return String(n).padStart(3,'0'); }
+function smoothstep(x, a, b){
+  if (b <= a) return x >= b ? 1 : 0;
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t*t*(3 - 2*t);
+}
+function slug(s){
+  return String(s).toLowerCase().replace(/['\u2019]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+}
+function loadImage(src){
+  if (imgCache.has(src)) return imgCache.get(src);
+  const p = new Promise((res, rej)=>{
+    const im = new Image();
+    im.onload = ()=>res(im);
+    im.onerror = ()=>rej(new Error('مش قادر أحمّل الصورة: ' + src));
+    im.src = src;
+  });
+  imgCache.set(src, p);
+  return p;
+}
+async function ensureFont(px){
+  try{
+    await document.fonts.load(px + 'px "AmiriQuran"', 'بِسْمِ ٱللَّهِ 0123456789');
+    await document.fonts.ready;
+  }catch(e){ /* الخط مش موجود؟ هيستخدم الخط الافتراضي */ }
+}
+
+/* ---------- data ---------- */
+async function loadQuran(){
+  const res = await fetch(QURAN_URL, {cache:'force-cache'});
+  if (!res.ok) throw new Error('مش قادر أحمّل نص القرآن (' + res.status + ')');
+  return res.json();
+}
+
+function fillSelectors(){
+  const surahSel = $('surah');
+  surahSel.innerHTML = '';
+  QURAN.surahs.forEach(s=>{
+    const o = document.createElement('option');
+    o.value = String(s.n);
+    o.textContent = '\u2066' + s.n + '\u2069 - ' + s.name;   // أرقام لاتينية
+    surahSel.appendChild(o);
+  });
+  surahSel.value = '1';
+
+  const recSel = $('reciter');
+  recSel.innerHTML = '';
+  RECITERS.forEach(r=>{
+    const o = document.createElement('option');
+    o.value = r.id; o.textContent = r.name;
+    recSel.appendChild(o);
+  });
+  recSel.value = 'alafasy';
+
+  const bgSel = $('bg');
+  bgSel.innerHTML = '';
+  BGS.forEach(b=>{
+    const o = document.createElement('option');
+    o.value = b.id; o.textContent = b.name;
+    bgSel.appendChild(o);
+  });
+  bgSel.value = 'star';
+
+  fillAyahs();
+}
+
+function fillAyahs(keep){
+  const s = QURAN.surahs[Number($('surah').value) - 1];
+  const aySel = $('ayah');
+  aySel.innerHTML = '';
+  for (let i = 1; i <= s.ayahs.length; i++){
+    const o = document.createElement('option');
+    o.value = String(i);
+    o.textContent = 'الآية ' + i;
+    aySel.appendChild(o);
+  }
+  aySel.value = String(Math.min(keep || 1, s.ayahs.length));
+}
+
+function current(){
+  const s = QURAN.surahs[Number($('surah').value) - 1];
+  const a = Number($('ayah').value);
+  const rec = RECITERS.find(r=>r.id === $('reciter').value) || RECITERS[0];
+  const bg = BGS.find(b=>b.id === $('bg').value) || BGS[0];
+  const preset = PRESETS[$('quality').value] || PRESETS.hd;
+  return { surah:s, ayahNum:a, text:s.ayahs[a-1], reciter:rec, bg, preset,
+           minDur: Number($('dur').value) };
+}
+
+/* ---------- layers ---------- */
+// متوسط إضاءة منطقة النص في الصورة — عشان نضبط تعتيم الستارة تلقائيًا
+function bandLuminance(img, W, H){
+  try{
+    const c = document.createElement('canvas');
+    c.width = 54; c.height = 55;
+    const g = c.getContext('2d');
+    const k = Math.max(W / img.width, H / img.height);
+    const dw = img.width * k, dh = img.height * k;
+    const ox = (W - dw)/2, oy = (H - dh)/2;
+    const sx = -ox / k, sy = (340 - oy) / k, sw = W / k, sh = 1110 / k;
+    g.drawImage(img, sx, sy, sw, sh, 0, 0, 54, 55);
+    const d = g.getImageData(0,0,54,55).data;
+    let sum = 0;
+    for (let i = 0; i < d.length; i += 4){
+      sum += (0.2126*d[i] + 0.7152*d[i+1] + 0.0722*d[i+2]) / 255;
+    }
+    return sum / (d.length/4);
+  }catch(e){ return 0.5; }
+}
+
+function buildBgLayer(img, W, H){
+  const L = document.createElement('canvas');
+  L.width = W; L.height = H;
+  const g = L.getContext('2d');
+  const k = Math.max(W / img.width, H / img.height);
+  const dw = img.width * k, dh = img.height * k;
+  g.drawImage(img, (W - dw)/2, (H - dh)/2, dw, dh);
+
+  const lum = bandLuminance(img, W, H);
+  // تعتيم عام: بيزيد مع إضاءة الصورة
+  const dim = Math.min(0.46, 0.20 + Math.max(0, lum - 0.30) * 0.45);
+  g.fillStyle = 'rgba(4,8,16,' + dim.toFixed(3) + ')';
+  g.fillRect(0,0,W,H);
+
+  const top = g.createLinearGradient(0,0,0,H*0.42);
+  top.addColorStop(0,'rgba(3,6,12,0.72)');
+  top.addColorStop(1,'rgba(3,6,12,0)');
+  g.fillStyle = top; g.fillRect(0,0,W,H*0.42);
+
+  const bot = g.createLinearGradient(0,H*0.52,0,H);
+  bot.addColorStop(0,'rgba(3,6,12,0)');
+  bot.addColorStop(1,'rgba(3,6,12,0.86)');
+  g.fillStyle = bot; g.fillRect(0,H*0.52,W,H*0.48);
+  return { layer:L, lum };
+}
+
+function wrapLines(g, text, maxWidth){
+  const words = text.split(' ');
+  const lines = [];
+  let cur = '';
+  for (const w of words){
+    const test = cur ? cur + ' ' + w : w;
+    if (!cur || g.measureText(test).width <= maxWidth){
+      cur = test;
+    } else {
+      lines.push(cur);
+      cur = w;
+    }
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+function buildTextLayer(info, W, H, lum){
+  const L = document.createElement('canvas');
+  L.width = W; L.height = H;
+  const g = L.getContext('2d');
+  const k = W / 1080;
+  const pad = 110 * k;
+  const maxW = W - pad*2;
+
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  if ('direction' in g) g.direction = 'rtl';
+
+  // --- عنوان السورة ---
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,0.75)';
+  g.shadowBlur = 18*k;
+  g.fillStyle = '#f6e2b8';
+  g.font = `${Math.round(52*k)}px "AmiriQuran", serif`;
+  g.fillText('سُورَةُ ' + info.surah.name, W/2, 172*k);
+
+  g.shadowBlur = 10*k;
+  g.fillStyle = 'rgba(246,226,184,0.86)';
+  g.font = `${Math.round(30*k)}px "AmiriQuran", serif`;
+  g.fillText('الآية ' + info.ayahNum, W/2, 232*k);
+
+  g.shadowBlur = 0;
+  const lw = 150*k;
+  const lg = g.createLinearGradient(W/2 - lw, 0, W/2 + lw, 0);
+  lg.addColorStop(0,'rgba(232,195,122,0)');
+  lg.addColorStop(0.5,'rgba(232,195,122,0.9)');
+  lg.addColorStop(1,'rgba(232,195,122,0)');
+  g.fillStyle = lg;
+  g.fillRect(W/2 - lw, 272*k, lw*2, 2.2*k);
+  g.restore();
+
+  // --- نص الآية ---
+  const areaTop = 340 * k;
+  const areaBottom = 1450 * k;
+  const maxH = areaBottom - areaTop;
+  const MAXSIZE = Math.round(118*k), MINSIZE = Math.round(34*k);
+  let size = MAXSIZE;
+  let lines = [];
+  let lineH = 0;
+
+  let single = 0;
+  for (let s = MAXSIZE; s >= Math.round(84*k); s -= Math.round(2*k)){
+    g.font = `${s}px "AmiriQuran", serif`;
+    if (g.measureText(info.text).width <= maxW){ single = s; break; }
+  }
+
+  if (single){
+    size = single; lines = [info.text]; lineH = size * 1.85;
+  } else {
+    for (; size >= MINSIZE; size -= Math.round(2*k)){
+      g.font = `${size}px "AmiriQuran", serif`;
+      lines = wrapLines(g, info.text, maxW);
+      lineH = size * 1.85;
+      if (lines.length * lineH <= maxH && lines.every(l=>g.measureText(l).width <= maxW)) break;
+    }
+  }
+
+  const blockH = lines.length * lineH;
+  const startY = areaTop + (maxH - blockH)/2 + lineH/2;
+
+  // ستارة هادية ورا النص — قوتها بتزيد مع إضاءة الخلفية
+  const cx = W/2, cy = areaTop + maxH/2;
+  const scrimA = Math.min(0.86, Math.max(0.42, 0.42 + (lum - 0.30) * 1.05));
+  const scrim = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(blockH*0.95, 400*k));
+  scrim.addColorStop(0, 'rgba(4,8,16,' + scrimA.toFixed(3) + ')');
+  scrim.addColorStop(0.62, 'rgba(4,8,16,' + (scrimA*0.62).toFixed(3) + ')');
+  scrim.addColorStop(1, 'rgba(4,8,16,0)');
+  g.save();
+  g.fillStyle = scrim;
+  g.fillRect(0, areaTop - 130*k, W, maxH + 260*k);
+  g.restore();
+
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,0.9)';
+  g.shadowBlur = 16*k;
+  g.shadowOffsetY = 2*k;
+  g.fillStyle = '#ffffff';
+  g.font = `${size}px "AmiriQuran", serif`;
+  lines.forEach((line, i)=>{
+    g.fillText(line, W/2, startY + i*lineH);
+  });
+  g.restore();
+
+  // --- اسم القارئ فقط (الإسناد في وصف الفيديو واسم الملف) ---
+  g.save();
+  g.textAlign = 'center';
+  g.shadowColor = 'rgba(0,0,0,0.85)';
+  g.shadowBlur = 14*k;
+  g.fillStyle = 'rgba(246,226,184,0.97)';
+  g.font = `${Math.round(34*k)}px "AmiriQuran", serif`;
+  g.fillText(info.reciter.dir ? 'تلاوة: ' + info.reciter.name : 'بدون صوت', W/2, 1630*k);
+  g.restore();
+
+  return L;
+}
+
+/* ---------- drawing ---------- */
+function drawFrame(bgLayer, textLayer, t, total, W, H){
+  const p = Math.min(1, t / Math.max(total, 0.001));
+  const ease = p*p*(3 - 2*p);              // حركة أبطأ وأنعم
+  const zoom = 1 + 0.03 * ease;
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0,0,W,H);
+
+  ctx.save();
+  ctx.translate(W/2, H/2);
+  ctx.scale(zoom, zoom);
+  ctx.translate(-W/2, -H/2);
+  ctx.drawImage(bgLayer, 0, 0, W, H);
+  ctx.restore();
+
+  const inA = smoothstep(t, 0.25, 1.15);
+  const outA = 1 - smoothstep(t, Math.max(0.6, total - 0.85), total);
+  ctx.globalAlpha = Math.max(0, Math.min(inA, outA));
+  ctx.drawImage(textLayer, 0, 0, W, H);
+  ctx.globalAlpha = 1;
+}
+
+function paintPreview(bgLayer, textLayer){
+  drawFrame(bgLayer, textLayer, 1.6, 10, canvas.width, canvas.height);
+}
+
+/* ---------- audio ---------- */
+function audioUrl(info){
+  if (!info.reciter.dir) return null;
+  return EVERYAYAH + info.reciter.dir + '/' + pad3(info.surah.n) + pad3(info.ayahNum) + '.mp3';
+}
+
+async function fetchAudio(url){
+  const res = await fetch(url, {mode:'cors'});
+  if (!res.ok) throw new Error('ملف التلاوة مش متاح (' + res.status + ')');
+  const buf = await res.arrayBuffer();
+  if (buf.byteLength < 2000) throw new Error('ملف التلاوة فاضي');
+  return buf;
+}
+
+/* ---------- description ---------- */
+function buildDescription(info){
+  return [
+    '﴿ سورة ' + info.surah.name + ' — الآية ' + info.ayahNum + ' ﴾',
+    '',
+    'تلاوة: ' + (info.reciter.dir ? info.reciter.name : 'بدون صوت'),
+    'المصدر: everyayah.com',
+    'النص: مشروع تنزيل tanzil.net',
+    '',
+    '#قرآن #تلاوة #آية'
+  ].join('\n');
+}
+
+async function copyDescription(){
+  const txt = $('desc').textContent;
+  try{
+    await navigator.clipboard.writeText(txt);
+    $('copy').textContent = 'اتنسخ ✓';
+  }catch(e){
+    const ta = document.createElement('textarea');
+    ta.value = txt; document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); $('copy').textContent = 'اتنسخ ✓'; }
+    catch(e2){ $('copy').textContent = 'انسخه من تحت'; }
+    document.body.removeChild(ta);
+  }
+  setTimeout(()=>{ $('copy').textContent = 'انسخ الوصف'; }, 2200);
+}
+
+/* ---------- record ---------- */
+function pickMime(){
+  const list = [
+    'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+    'video/mp4;codecs=avc1.4D401F,mp4a.40.2',
+    'video/mp4;codecs=avc1,mp4a',
+    'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=vp8,opus',
+    'video/webm',
+    'video/mp4'
+  ];
+  for (const m of list){
+    try{ if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m; }catch(e){}
+  }
+  return '';
+}
+
+async function record(){
+  if (recording) return;
+  const info = current();
+  const { w:W, h:H } = info.preset;
+
+  recording = true;
+  $('record').disabled = true;
+  $('result').hidden = true;
+  progEl.value = 0;
+  badgeEl.textContent = 'تسجيل';
+
+  let audioCtx = null;
+  try{
+    setStatus('بجهّز الصورة والخط…');
+    canvas.width = W; canvas.height = H;
+    await ensureFont(Math.round(80 * W/1080));
+
+    const img = await loadImage(info.bg.file);
+    const bg = buildBgLayer(img, W, H);
+    const textLayer = buildTextLayer(info, W, H, bg.lum);
+    currentBgLayer = bg.layer; currentTextLayer = textLayer;
+    drawFrame(bg.layer, textLayer, 1.6, 10, W, H);
+
+    let audioBuffer = null;
+    const url = audioUrl(info);
+    if (url){
+      setStatus('بجيب التلاوة…');
+      const bytes = await fetchAudio(url);
+      setStatus('بفكّ التلاوة…');
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      audioBuffer = await audioCtx.decodeAudioData(bytes);
+    }
+
+    const lead = 1.0;
+    const tail = 1.4;
+    const audioDur = audioBuffer ? audioBuffer.duration : 0;
+    let total = audioBuffer ? lead + audioDur + tail : Math.max(8, info.minDur || 15);
+    if (info.minDur && total < info.minDur) total = info.minDur;
+
+    const canvasStream = canvas.captureStream(30);
+    let stream = canvasStream;
+    let destNode = null, srcNode = null;
+
+    if (audioBuffer){
+      destNode = audioCtx.createMediaStreamDestination();
+      srcNode = audioCtx.createBufferSource();
+      srcNode.buffer = audioBuffer;
+      srcNode.connect(destNode);
+      srcNode.connect(audioCtx.destination);
+      stream = new MediaStream([...canvasStream.getVideoTracks(), ...destNode.stream.getAudioTracks()]);
+    }
+
+    const mime = pickMime();
+    const opts = { videoBitsPerSecond: W >= 1080 ? 6000000 : 3500000, audioBitsPerSecond: 128000 };
+    if (mime) opts.mimeType = mime;
+    const rec = new MediaRecorder(stream, opts);
+    const chunks = [];
+    rec.ondataavailable = (e)=>{ if (e.data && e.data.size) chunks.push(e.data); };
+
+    const stopped = new Promise((res)=> rec.onstop = res);
+
+    const t0 = performance.now();
+    rec.start(250);
+    if (srcNode && audioCtx){
+      if (audioCtx.state === 'suspended') await audioCtx.resume();
+      srcNode.start(audioCtx.currentTime + lead);
+    }
+
+    let rafId = 0;
+    let lastUi = 0;
+    const loop = ()=>{
+      const t = (performance.now() - t0) / 1000;
+      drawFrame(bg.layer, textLayer, t, total, W, H);
+      progEl.value = Math.min(1, t/total);
+      if (t - lastUi > 0.2){
+        lastUi = t;
+        setStatus('بنسجل… ' + Math.min(Math.ceil(total), Math.ceil(t)) + ' من ' + Math.ceil(total) + ' ثانية');
+      }
+      if (t < total){
+        rafId = requestAnimationFrame(loop);
+      } else {
+        cancelAnimationFrame(rafId);
+        try{ rec.stop(); }catch(e){}
+      }
+    };
+    rafId = requestAnimationFrame(loop);
+
+    await stopped;
+    const type = rec.mimeType || mime || 'video/webm';
+    const blob = new Blob(chunks, { type });
+    const ext = type.includes('mp4') ? 'mp4' : 'webm';
+    const fileName = 'ayah-' + info.surah.n + '-' + info.ayahNum + '-' +
+                     slug(SURAH_EN[info.surah.n-1] || 'surah') + '-' + info.reciter.id +
+                     '-everyayah-tanzil.' + ext;
+
+    const outUrl = URL.createObjectURL(blob);
+    $('out').src = outUrl;
+    const a = $('dl');
+    a.href = outUrl;
+    a.download = fileName;
+    a.textContent = 'تنزيل الفيديو (' + ext.toUpperCase() + ' · ' + (blob.size/1048576).toFixed(1) + ' ميجا)';
+    $('desc').textContent = buildDescription(info);
+    $('desc').hidden = false;
+    $('result').hidden = false;
+
+    $('fmtnote').textContent = ext === 'mp4'
+      ? 'الصيغة MP4 — جاهزة للنشر على أي منصة. اسم الملف جواه الإسناد، والوصف جاهز للنسخ.'
+      : 'المتصفح ده سجّل بصيغة WebM (كروم على أندرويد غالبًا بيسجل MP4). الفيديو شغال وممكن تنزّله، ولو محتاج MP4 جرّبه من كروم محدّث على التليفون.';
+    setStatus('خلص الفيديو. تقدر تنزّله، تنسخ الوصف، أو تسجل غيره.');
+    $('result').scrollIntoView({behavior:'smooth', block:'center'});
+    badgeEl.textContent = 'معاينة';
+    paintPreview(bg.layer, textLayer);
+  }catch(err){
+    console.error(err);
+    setStatus('حصلت مشكلة: ' + (err && err.message ? err.message : err), true);
+    badgeEl.textContent = 'معاينة';
+    if (currentBgLayer && currentTextLayer) paintPreview(currentBgLayer, currentTextLayer);
+  }finally{
+    if (audioCtx && audioCtx.state !== 'closed'){ try{ audioCtx.close(); }catch(e){} }
+    recording = false;
+    $('record').disabled = false;
+  }
+}
+
+/* ---------- preview on change ---------- */
+let previewTimer = 0;
+async function refreshPreview(){
+  if (recording || !QURAN) return;
+  const info = current();
+  const { w:W, h:H } = info.preset;
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(async ()=>{
+    try{
+      canvas.width = W; canvas.height = H;
+      await ensureFont(Math.round(80 * W/1080));
+      const img = await loadImage(info.bg.file);
+      const bg = buildBgLayer(img, W, H);
+      const textLayer = buildTextLayer(info, W, H, bg.lum);
+      currentBgLayer = bg.layer; currentTextLayer = textLayer;
+      paintPreview(bg.layer, textLayer);
+    }catch(e){ console.error(e); }
+  }, 60);
+}
+
+/* ---------- init ---------- */
+(async function init(){
+  try{
+    setStatus('بحمّل النص القرآني…');
+    QURAN = await loadQuran();
+    fillSelectors();
+    $('surah').addEventListener('change', ()=>{ fillAyahs(); refreshPreview(); });
+    $('ayah').addEventListener('change', refreshPreview);
+    $('reciter').addEventListener('change', refreshPreview);
+    $('bg').addEventListener('change', refreshPreview);
+    $('quality').addEventListener('change', refreshPreview);
+    $('dur').addEventListener('change', refreshPreview);
+    $('record').addEventListener('click', record);
+    $('copy').addEventListener('click', copyDescription);
+    setStatus('جاهز.');
+    await refreshPreview();
+    if (!window.MediaRecorder) setStatus('المتصفح ده مش بيدعم MediaRecorder، جرّب كروم.', true);
+  }catch(e){
+    setStatus('مشكلة في التحميل: ' + e.message, true);
+  }
+})();
+</script>
+</body>
+</html>
