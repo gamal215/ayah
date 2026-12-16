@@ -1,0 +1,59 @@
+آية — ملف التراخيص والإسناد
+=====================================
+
+١) النص القرآني — مشروع تنزيل (Tanzil Project)
+---------------------------------------------
+المصدر: https://tanzil.net/download/
+الملف المستخدم: quran-uthmani (نص عثماني، الإصدار 1.1، فبراير 2021، صيغة txt-2)
+SHA-256 للملف الأصلي: bf4f57b968d03f4131c070b1e285da9be0e0a108a21c910e872801ca273312c8
+عدد الآيات: 6236 — النص مستخدم حرفيًا بدون أي تعديل.
+
+نص الترخيص كما هو منشور على https://tanzil.net/docs/text_license :
+
+Tanzil Quran Text
+Copyright (C) 2007-2021 Tanzil Project
+License: Creative Commons Attribution 3.0
+
+This copy of the Quran text is carefully produced, highly
+verified and continuously monitored by a group of specialists
+in Tanzil Project.
+
+TERMS OF USE:
+
+- Permission is granted to copy and distribute verbatim copies
+  of this text, but CHANGING IT IS NOT ALLOWED.
+
+- This Quran text can be used in any website or application,
+  provided that its source (Tanzil Project) is clearly indicated,
+  and a link is made to tanzil.net to enable users to keep
+  track of changes.
+
+- This copyright notice shall be included in all verbatim copies
+  of the text, and shall be reproduced appropriately in all files
+  derived from or containing substantial portion of this text.
+
+Please check updates at: http://tanzil.net/updates/
+
+ملاحظة تنفيذية: النص ده بيظهر بالحرف في وصف كل فيديو بتنتجه الأداة، وفي ملف البيانات
+(.txt) اللي بيتنزّل جنب الفيديو، وفي الصفحة دي وفي about.html.
+
+
+٢) التلاوات — تسجيلات قراء من EveryAyah
+-------------------------------------
+المصدر: https://everyayah.com/
+حالة الترخيص (بتاريخ 17 ديسمبر 2026): الموقع مفيش عنده صفحة شروط استخدام أو ترخيص.
+ملفات mp3 لكل آية، واسم القارئ بيظهر على الفيديو.
+مفيش أي ترخيص صريح لإعادة النشر من المصدر، والحق في التسجيلات يفضل لأصحابها (القراء أو ورثتهم).
+للاستخدام الشخصي فقط لحد ما يتوفر إذن مكتوب.
+
+
+٣) الخلفيات
+-----------
+صور CC0 (بدون شرط إسناد، والاستخدام التجاري مسموح) من WordPress Photo Directory
+وWikimedia Commons وStockSnap، مقصوصة 1080×1920. القائمة الكاملة بالروابط في README.md.
+
+
+٤) الخط
+-------
+Amiri Quran — رخصة SIL Open Font License 1.1
+https://fonts.google.com/specimen/Amiri+Quran

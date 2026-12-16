@@ -176,6 +176,9 @@
       <a id="dl" download="ayah.mp4">تنزيل الفيديو</a>
       <button id="copy" class="ghost" type="button">انسخ الوصف</button>
     </div>
+    <div class="dlrow">
+      <a id="dlmeta" download="ayah-meta.txt">تنزيل ملف البيانات (.txt)</a>
+    </div>
     <pre id="desc" hidden></pre>
     <p class="hint" id="fmtnote"></p>
   </section>
@@ -511,7 +514,7 @@ function buildTextLayer(info, W, H, lum){
   g.shadowBlur = 14*k;
   g.fillStyle = 'rgba(246,226,184,0.97)';
   g.font = `${Math.round(34*k)}px "AmiriQuran", serif`;
-  g.fillText(info.reciter.dir ? 'تلاوة: ' + info.reciter.name : 'بدون صوت', W/2, 1630*k);
+  if (info.reciter.dir) g.fillText('تلاوة: ' + info.reciter.name, W/2, 1630*k);
   g.restore();
 
   return L;
@@ -560,16 +563,52 @@ async function fetchAudio(url){
 }
 
 /* ---------- description ---------- */
+// نص ترخيص مشروع تنزيل — منقول حرفيًا من https://tanzil.net/docs/text_license
+// شرط الترخيص: النص ده لازم يتحفظ زي ما هو مع أي نسخة أو ملف مشتق من النص.
+const TANZIL_NOTICE = [
+  'Tanzil Quran Text',
+  'Copyright (C) 2007-2021 Tanzil Project',
+  'License: Creative Commons Attribution 3.0',
+  '',
+  'This copy of the Quran text is carefully produced, highly',
+  'verified and continuously monitored by a group of specialists',
+  'in Tanzil Project.',
+  '',
+  'TERMS OF USE:',
+  '',
+  '- Permission is granted to copy and distribute verbatim copies',
+  '  of this text, but CHANGING IT IS NOT ALLOWED.',
+  '',
+  '- This Quran text can be used in any website or application,',
+  '  provided that its source (Tanzil Project) is clearly indicated,',
+  '  and a link is made to tanzil.net to enable users to keep',
+  '  track of changes.',
+  '',
+  '- This copyright notice shall be included in all verbatim copies',
+  '  of the text, and shall be reproduced appropriately in all files',
+  '  derived from or containing substantial portion of this text.',
+  '',
+  'Please check updates at: http://tanzil.net/updates/'
+].join('\n');
+
 function buildDescription(info){
-  return [
+  const lines = [
     '﴿ سورة ' + info.surah.name + ' — الآية ' + info.ayahNum + ' ﴾',
-    '',
-    'تلاوة: ' + (info.reciter.dir ? info.reciter.name : 'بدون صوت'),
-    'المصدر: everyayah.com',
-    'النص: مشروع تنزيل tanzil.net',
-    '',
-    '#قرآن #تلاوة #آية'
-  ].join('\n');
+    ''
+  ];
+  if (info.reciter.dir){
+    lines.push('تلاوة: ' + info.reciter.name);
+    lines.push('المصدر: everyayah.com');
+  } else {
+    lines.push('فيديو صامت — بدون تلاوة');
+  }
+  lines.push('النص: مشروع تنزيل — https://tanzil.net');
+  lines.push('');
+  lines.push('#قرآن #تلاوة #آية');
+  lines.push('');
+  lines.push('— — —');
+  lines.push(TANZIL_NOTICE);
+  return lines.join('\n');
 }
 
 async function copyDescription(){
@@ -695,9 +734,10 @@ async function record(){
     const type = rec.mimeType || mime || 'video/webm';
     const blob = new Blob(chunks, { type });
     const ext = type.includes('mp4') ? 'mp4' : 'webm';
+    const srcTag = info.reciter.dir ? 'everyayah-tanzil' : 'tanzil';
     const fileName = 'ayah-' + info.surah.n + '-' + info.ayahNum + '-' +
                      slug(SURAH_EN[info.surah.n-1] || 'surah') + '-' + info.reciter.id +
-                     '-everyayah-tanzil.' + ext;
+                     '-' + srcTag + '.' + ext;
 
     const outUrl = URL.createObjectURL(blob);
     $('out').src = outUrl;
@@ -706,6 +746,12 @@ async function record(){
     a.download = fileName;
     a.textContent = 'تنزيل الفيديو (' + ext.toUpperCase() + ' · ' + (blob.size/1048576).toFixed(1) + ' ميجا)';
     $('desc').textContent = buildDescription(info);
+    const metaBlob = new Blob([$('desc').textContent], {type:'text/plain;charset=utf-8'});
+    const metaUrl = URL.createObjectURL(metaBlob);
+    const am = $('dlmeta');
+    am.href = metaUrl;
+    am.download = fileName.replace(/\.(mp4|webm)$/, '.txt');
+    am.textContent = 'تنزيل ملف البيانات (.txt)';
     $('desc').hidden = false;
     $('result').hidden = false;
 
