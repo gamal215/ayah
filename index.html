@@ -82,6 +82,16 @@
     font-family:inherit;
   }
   select:focus{outline:2px solid rgba(232,195,122,.5);outline-offset:1px}
+  input[type=search],input[type=number]{
+    width:100%;background:#0c1526;color:var(--text);border:1px solid var(--line);
+    border-radius:11px;padding:11px 12px;font-size:15px;font-family:inherit;
+  }
+  input[type=search]::-webkit-search-cancel-button{filter:invert(.75)}
+  input:focus{outline:2px solid rgba(232,195,122,.5);outline-offset:1px}
+  .row{display:flex;gap:8px;align-items:center}
+  .row select{flex:1;min-width:0}
+  .row input{flex:0 0 94px;padding:11px 6px;text-align:center}
+  .row input::placeholder{font-size:11px;opacity:.95}
   .wide{grid-column:1 / -1}
   button{
     width:100%;margin-top:12px;border:0;border-radius:13px;padding:15px;
@@ -129,13 +139,21 @@
 
   <section class="panel">
     <div class="grid">
+      <div class="wide">
+        <label for="find">ابحث عن سورة</label>
+        <input id="find" type="search" placeholder="الاسم بالعربي أو الإنجليزي أو الرقم" autocomplete="off" spellcheck="false" aria-describedby="findHint">
+        <p class="hint" id="findHint" style="margin:6px 0 0"></p>
+      </div>
       <div>
         <label for="surah">السورة</label>
         <select id="surah"></select>
       </div>
       <div>
         <label for="ayah">الآية</label>
-        <select id="ayah"></select>
+        <div class="row">
+          <select id="ayah"></select>
+          <input id="ayahJump" type="number" min="1" inputmode="numeric" placeholder="رقم" aria-label="انتقل لرقم آية" autocomplete="off">
+        </div>
       </div>
       <div>
         <label for="reciter">القارئ</label>
@@ -301,13 +319,68 @@ async function loadQuran(){
   return res.json();
 }
 
+// تطبيع النص للبحث: يشيل التشكيل ويوحّد الهمزات والألف والتاء المربوطة
+function norm(s){
+  return String(s || '').toLowerCase()
+    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا').replace(/[ىئ]/g, 'ي').replace(/ؤ/g, 'و').replace(/ة/g, 'ه')
+    .replace(/[^a-z0-9\u0600-\u06FF]+/g, ' ')
+    .trim();
+}
+
+function surahLabel(s){
+  return '\u2066' + s.n + '\u2069 - ' + s.name;   // أرقام لاتينية
+}
+
+function surahMatches(s, q){
+  if (String(s.n) === q) return true;
+  return norm(s.n + ' ' + s.name + ' ' + (s.en || '')).includes(q);
+}
+
+// بحث السورة: بيفلتر قايمة السورة، ولو الاختيار الحالي اتشال بنختار أول نتيجة
+function filterSurahs(){
+  const q = norm($('find').value);
+  const sel = $('surah');
+  const cur = sel.value || '1';
+  let list = QURAN.surahs, empty = false;
+  if (q){
+    const m = QURAN.surahs.filter(s => surahMatches(s, q));
+    if (m.length) list = m; else empty = true;
+  }
+  const keep = list.some(s => String(s.n) === cur);
+  sel.innerHTML = '';
+  list.forEach(s=>{
+    const o = document.createElement('option');
+    o.value = String(s.n);
+    o.textContent = surahLabel(s);
+    sel.appendChild(o);
+  });
+  const next = keep ? cur : String(list[0].n);
+  sel.value = next;
+  $('findHint').textContent = !q ? '' : (empty ? 'مفيش سورة بالاسم ده — دي كل السور' :
+    (list.length === 1 ? 'سورة واحدة' : list.length + ' سورة'));
+  if (next !== cur){ fillAyahs(); refreshPreview(); }
+}
+
+// الانتقال لرقم آية مباشرة (مفيد في السور الطويلة)
+function jumpAyah(){
+  const max = QURAN.surahs[Number($('surah').value) - 1].ayahs.length;
+  const raw = $('ayahJump').value.trim();
+  if (!raw) return;
+  let n = parseInt(raw, 10);
+  if (!isFinite(n)) return;
+  n = Math.max(1, Math.min(max, n));
+  $('ayahJump').value = String(n);
+  if ($('ayah').value !== String(n)){ $('ayah').value = String(n); refreshPreview(); }
+}
+
 function fillSelectors(){
   const surahSel = $('surah');
   surahSel.innerHTML = '';
   QURAN.surahs.forEach(s=>{
     const o = document.createElement('option');
     o.value = String(s.n);
-    o.textContent = '\u2066' + s.n + '\u2069 - ' + s.name;   // أرقام لاتينية
+    o.textContent = surahLabel(s);   // أرقام لاتينية
     surahSel.appendChild(o);
   });
   surahSel.value = '1';
@@ -340,10 +413,14 @@ function fillAyahs(keep){
   for (let i = 1; i <= s.ayahs.length; i++){
     const o = document.createElement('option');
     o.value = String(i);
-    o.textContent = 'الآية ' + i;
+    o.textContent = String(i);   // أرقام لاتينية، والعنوان فوق القايمة بيقول «الآية»
     aySel.appendChild(o);
   }
   aySel.value = String(Math.min(keep || 1, s.ayahs.length));
+  const jump = $('ayahJump');
+  jump.max = String(s.ayahs.length);
+  jump.placeholder = 'من 1 لـ ' + s.ayahs.length;
+  jump.value = '';
 }
 
 function current(){
@@ -800,6 +877,8 @@ async function refreshPreview(){
     setStatus('بحمّل النص القرآني…');
     QURAN = await loadQuran();
     fillSelectors();
+    $('find').addEventListener('input', filterSurahs);
+    $('ayahJump').addEventListener('input', jumpAyah);
     $('surah').addEventListener('change', ()=>{ fillAyahs(); refreshPreview(); });
     $('ayah').addEventListener('change', refreshPreview);
     $('reciter').addEventListener('change', refreshPreview);
